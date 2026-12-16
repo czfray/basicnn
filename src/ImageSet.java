@@ -40,4 +40,8 @@ public class ImageSet {
     public Image getImage(int i){
         return images[i];
     }
+
+    public int getSize(){
+        return images.length;
+    }
 }
