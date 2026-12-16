@@ -29,7 +29,6 @@ public class NeuronLayer {
             }
             output[i] = sigmoid(value);
         }
-
         return output;
     }
 
