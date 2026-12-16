@@ -21,4 +21,13 @@ public class NeuronNetwork {
         }
         return output;
     }
+
+    public static double calculateCost(double[] output, double label){
+        double cost = 0;
+        for (int i = 0; i < output.length; i++) {
+            double expected = (i == label? 1.0: 0.0);
+            cost += (output[i] - expected) * (output[i] - expected);
+        }
+        return cost;
+    }
 }

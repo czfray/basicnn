@@ -7,6 +7,8 @@ public class Main{
         Image test = trainImages.getImage(30000);
         test.print();
         NeuronNetwork network = new NeuronNetwork(new int[] {28 * 28, 16, 16, 10});
-        System.out.println(Arrays.toString(network.calculateOutput(test.getData())));
+        double[] output = network.calculateOutput(test.getData());
+        System.out.println(Arrays.toString(output));
+        System.out.println(NeuronNetwork.calculateCost(output, test.getLabel()));
     }
 }
