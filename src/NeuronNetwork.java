@@ -1,9 +1,12 @@
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 
 public class NeuronNetwork {
 
-    public static int BATCH_SIZE = 128;
+    public static int BATCH_SIZE = 64;
     public static double LEARNING_RATE_START = 0.1;
     public static double LEARNING_RATE_DECAY = 0.95;
 
@@ -11,24 +14,24 @@ public class NeuronNetwork {
     private int[] structure;
     private double learningRate;
 
-    public NeuronNetwork(int[] layerNums, boolean randomise){
-        int layerNum = layerNums.length - 1;
+    public NeuronNetwork(int[] structure, boolean randomise){
+        int layerNum = structure.length - 1;
         if (layerNum < 1) throw new RuntimeException("Neural network cannot have less than 1 layer!");
 
-        structure = layerNums;
-        layers = new NeuronLayer[layerNum];
-        learningRate = LEARNING_RATE_START;
+        this.structure = structure;
+        this.layers = new NeuronLayer[layerNum];
+        this.learningRate = LEARNING_RATE_START;
         for (int i = 0; i < layerNum; i++) {
-            int inputNum = layerNums[i];
-            int outputNum = layerNums[i + 1];
+            int inputNum = structure[i];
+            int outputNum = structure[i + 1];
             layers[i] = new NeuronLayer(inputNum, outputNum, randomise);
         }
     }
 
-    public NeuronNetwork(NeuronLayer[] layers){
+    public NeuronNetwork(int[] structure, NeuronLayer[] layers){
         this.layers = layers;
+        this.structure = structure;
         learningRate = LEARNING_RATE_START;
-        //TODO add structure calc here
     }
 
     public ArrayList<double[]> calculateOutput(double[] input){
@@ -113,7 +116,7 @@ public class NeuronNetwork {
                     NeuronLayer deltaLayer = new NeuronLayer(deltaWeights, deltas);
                     imageDeltas[k] = deltaLayer;
                 }
-                batchDeltasNetwork.add(new NeuronNetwork(imageDeltas), 1.0 / batchSize);
+                batchDeltasNetwork.add(new NeuronNetwork(structure, imageDeltas), 1.0 / batchSize);
                 //System.out.println("-> Processed " + (i + j) + " image.");
             }
             this.minus(batchDeltasNetwork, learningRate);
@@ -133,4 +136,62 @@ public class NeuronNetwork {
     private double calculateCost(double[] output, int label){
         return -Math.log(Math.max(output[label], 1e-15));
     }
+
+    public void save(String path) throws IOException {
+        Files.createDirectories(Path.of(path).getParent());
+        try (DataOutputStream file = new DataOutputStream(
+                new BufferedOutputStream(new FileOutputStream(path)))) {
+
+            file.writeInt(layers.length);
+            for (NeuronLayer layer : layers) {
+                double[][] layerWeights = layer.getWeights();
+                double[] layerBiases = layer.getBiases();
+
+                file.writeInt(layerWeights.length);
+                file.writeInt(layerWeights[0].length);
+                for (int i = 0; i < layerWeights.length; i++) {
+                    for (int j = 0; j < layerWeights[i].length; j++) {
+                        file.writeDouble(layerWeights[i][j]);
+                    }
+                    file.writeDouble(layerBiases[i]);
+                }
+            }
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static NeuronNetwork load(String path){
+        try (DataInputStream file = new DataInputStream(
+                new BufferedInputStream(new FileInputStream(path)))) {
+
+            int layerNum = file.readInt();
+            int[] structure = new int[layerNum];
+            NeuronLayer[] layers = new NeuronLayer[layerNum];
+
+            for (int i = 0; i < layerNum; i++) {
+                int layerSize = file.readInt();
+                int prevLayerSize = file.readInt();
+                structure[i] = layerSize;
+
+                double[][] layerWeights = new double[layerSize][prevLayerSize];
+                double[] layerBiases = new double[layerSize];
+
+                for (int j = 0; j < layerSize; j++) {
+                    for (int k = 0; k < prevLayerSize; k++) {
+                        layerWeights[j][k] = file.readDouble();
+                    }
+                    layerBiases[j] = file.readDouble();
+                }
+
+                layers[i] = new NeuronLayer(layerWeights, layerBiases);
+            }
+            return new NeuronNetwork(structure, layers);
+
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }

@@ -41,4 +41,22 @@ public class NumberVision {
         return new NumberVisionResult(guess, networkOutput[guess] * 100);
     }
 
+    public boolean load(String path){
+        try {
+            network = NeuronNetwork.load(path);
+            return true;
+        } catch (Exception e){
+            network = null;
+            return false;
+        }
+    }
+
+    public void save(String path) throws IOException {
+        network.save(path);
+    }
+
+    public boolean isInitialised(){
+        return network != null;
+    }
+
 }
