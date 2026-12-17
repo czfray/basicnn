@@ -1,6 +1,8 @@
 import java.io.DataInputStream;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
 
 public class ImageSet {
 
@@ -30,7 +32,7 @@ public class ImageSet {
             }
             newImage.setLabel(labelData.readUnsignedByte());
             images[i] = newImage;
-            System.out.printf("Loading \"%s\": %.2f%% (%d) %n", imageDataPath, i * 100.0 / size, i);
+            if (i % 128 == 0) System.out.printf("Loading \"%s\": %.2f%% (%d) %n", imageDataPath, i * 100.0 / size, i);
         }
 
         imageData.close();
@@ -43,5 +45,9 @@ public class ImageSet {
 
     public int getSize(){
         return images.length;
+    }
+
+    public void shuffle(){
+        Collections.shuffle(Arrays.asList(images));
     }
 }

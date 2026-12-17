@@ -28,7 +28,7 @@ public class NeuronLayer {
         this.inputNum = weights[0].length;
     }
 
-    public double[] calculateOutput(double[] input){
+    public double[] calculateOutput(double[] input, boolean softmax){
         if (input.length != inputNum) throw new RuntimeException("Input array size is incorrect.");
 
         double[] output = new double[outputNum];
@@ -37,13 +37,31 @@ public class NeuronLayer {
             for (int j = 0; j < inputNum; j++) {
                 value += input[j] * weights[i][j];
             }
-            output[i] = sigmoid(value);
+            output[i] = value;
         }
-        return output;
+        return (softmax? softmax(output): sigmoid(output));
     }
 
-    public double sigmoid(double x){
-        return 1.0 / (1.0 + Math.exp(-x));
+    private double[] sigmoid(double[] x){
+        double[] result = new double[x.length];
+        for (int i = 0; i < x.length; i++) {
+            result[i] = 1.0 / (1.0 + Math.exp(-x[i]));
+        }
+        return result;
+    }
+
+    private double[] softmax(double[] x){
+        double expSum = 0;
+        for (int i = 0; i < x.length; i++) {
+            expSum += Math.exp(x[i]);
+        }
+
+        double[] result = new double[x.length];
+        for (int i = 0; i < x.length; i++) {
+            result[i] = Math.exp(x[i]) / expSum;
+        }
+
+        return result;
     }
 
     public void add(NeuronLayer other, double weight){
