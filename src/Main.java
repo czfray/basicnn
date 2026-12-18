@@ -1,3 +1,6 @@
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -22,6 +25,7 @@ public class Main{
             System.out.println("2. Train a model");
             System.out.println("3. Test the model");
             System.out.println("4. Test a preset image");
+            System.out.println("5. Test a custom image");
             System.out.println("===========================");
 
             System.out.print("> ");
@@ -57,6 +61,11 @@ public class Main{
                     } catch (Exception e){
                         System.out.println("Invalid input.");
                     }
+                    break;
+                case "5":
+                    System.out.print("Custom image path: ");
+                    String testImagePath = scanner.nextLine();
+                    testCustom(testImagePath);
                     break;
             }
         }
@@ -127,6 +136,43 @@ public class Main{
         }
 
         Image testImage = testImages.getImage(index);
+        testImage.print();
+        NumberVisionResult result = nv.guessNum(testImage);
+        System.out.printf("Bot > I think this is a %d with %.2f%% confidence.%n", result.getValue(), result.getConfidence());
+    }
+
+    private static Image loadCustomTestImage(String path){
+        try {
+            BufferedImage image = ImageIO.read(new File(path));
+            int rowNum = image.getHeight();
+            int colNum = image.getWidth();
+            Image newImage = new Image(rowNum, colNum);
+
+            for (int i = 0; i < rowNum; i++) {
+                for (int j = 0; j < colNum; j++) {
+                    int pixel = image.getRGB(j, i);
+                    int r = (pixel >>> 16) & 0xFF;
+                    int g = (pixel >>> 8) & 0xFF;
+                    int b = (pixel) & 0xFF;
+                    newImage.setPixel(i, j, ((r + b + g) / 3.0) / 255.0);
+                }
+            }
+            return newImage;
+        } catch (IOException e) {
+            System.out.println("Cannot load image, IO error occurred.");
+            return null;
+        }
+    }
+
+    private static void testCustom(String path){
+        if (!nv.isInitialised()){
+            System.out.println("Network is not initialised, cannot test.");
+            return;
+        }
+
+        Image testImage = loadCustomTestImage(path);
+        if (testImage == null) return;
+
         testImage.print();
         NumberVisionResult result = nv.guessNum(testImage);
         System.out.printf("Bot > I think this is a %d with %.2f%% confidence.%n", result.getValue(), result.getConfidence());
